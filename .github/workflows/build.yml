@@ -1,0 +1,158 @@
+# =============================================================================
+#  Baut die RISER-Plugins automatisch auf GitHub.
+#
+#  - Bei jedem Push: Windows-Build (VST3 + Standalone), Tests, pluginval.
+#    Das fertige Plugin liegt danach unter "Actions" -> Lauf anklicken ->
+#    "Artifacts" -> "RISER-Windows" zum Herunterladen.
+#  - Mac (AU + VST3): nur von Hand starten ("Actions" -> "Build" ->
+#    "Run workflow" -> Haken bei "Auch für Mac bauen").
+# =============================================================================
+name: Build
+
+on:
+  push:
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: 'Auch für Mac bauen (AU + VST3)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PLUGIN_DIR: build/plugins/preVerse/PreVerse_artefacts/Release
+  PLUGIN_NAME: RISER - preVerse
+  PLUGINVAL_VERSION: v1.0.4
+
+jobs:
+  windows:
+    name: Windows (VST3)
+    runs-on: windows-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure
+        run: cmake -B build -A x64
+
+      - name: Build
+        id: build
+        run: cmake --build build --config Release --parallel 4 --target PreVerse_VST3 PreVerse_Standalone VibeTests
+
+      - name: Unit tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Pack for download
+        id: pack
+        run: |
+          mkdir -p dist
+          cp -r "$PLUGIN_DIR/VST3/$PLUGIN_NAME.vst3" dist/
+          cp "$PLUGIN_DIR/Standalone/$PLUGIN_NAME.exe" dist/
+          cat > dist/INSTALLATION.txt <<'TXT'
+          RISER - preVerse fuer Windows
+          =============================
+
+          1. Den Ordner "RISER - preVerse.vst3" kopieren nach:
+                C:\Program Files\Common Files\VST3
+             (Windows fragt nach Administrator-Rechten: einfach bestaetigen.)
+          2. FL Studio oeffnen: Options -> Manage plugins -> "Find installed plugins".
+          3. Im Mixer auf der Vocal-Spur einen Slot anklicken und
+             "RISER - preVerse" auswaehlen.
+
+          "RISER - preVerse.exe" ist dieselbe Oberflaeche ohne DAW,
+          zum schnellen Ausprobieren (Audiodatei aufs Fenster ziehen).
+          TXT
+
+      - name: Upload plugin
+        if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: RISER-Windows
+          path: dist/
+          if-no-files-found: error
+
+      - name: pluginval (strictness 10)
+        run: |
+          curl -sSL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/$PLUGINVAL_VERSION/pluginval_Windows.zip"
+          7z x -y pluginval.zip > /dev/null
+          ./pluginval.exe --strictness-level 10 --verbose --output-dir pluginval-log \
+                          --validate "$PLUGIN_DIR/VST3/$PLUGIN_NAME.vst3"
+
+      - name: Upload pluginval log
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: pluginval-log-windows
+          path: pluginval-log/
+          if-no-files-found: ignore
+
+  mac:
+    name: macOS (AU + VST3, universal)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mac }}
+    runs-on: macos-latest
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4 --target PreVerse_AU PreVerse_VST3 PreVerse_Standalone VibeTests
+
+      - name: Unit tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Pack for download
+        id: pack
+        run: |
+          mkdir -p dist
+          cp -R "$PLUGIN_DIR/AU/$PLUGIN_NAME.component" dist/
+          cp -R "$PLUGIN_DIR/VST3/$PLUGIN_NAME.vst3" dist/
+          cp -R "$PLUGIN_DIR/Standalone/$PLUGIN_NAME.app" dist/
+          cat > dist/INSTALLATION.txt <<'TXT'
+          RISER - preVerse fuer Mac (Apple Silicon und Intel)
+          ===================================================
+
+          1. "RISER - preVerse.component" (fuer Logic) kopieren nach:
+                ~/Library/Audio/Plug-Ins/Components
+             "RISER - preVerse.vst3" (andere DAWs) nach:
+                ~/Library/Audio/Plug-Ins/VST3
+          2. Das Plugin ist nicht bei Apple signiert. Einmal im Terminal ausfuehren:
+                xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"RISER - preVerse.component"
+                xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"RISER - preVerse.vst3"
+          3. Logic neu starten. Das Plugin steht unter Audio Units -> RISER.
+          TXT
+
+      - name: Upload plugin
+        if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: RISER-Mac
+          path: dist/
+          if-no-files-found: error
+
+      - name: pluginval and auval
+        run: |
+          curl -sSL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/$PLUGINVAL_VERSION/pluginval_macOS.zip"
+          unzip -q pluginval.zip
+          PV=pluginval.app/Contents/MacOS/pluginval
+          $PV --strictness-level 10 --verbose --validate "$PLUGIN_DIR/VST3/$PLUGIN_NAME.vst3"
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "$PLUGIN_DIR/AU/$PLUGIN_NAME.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          auval -v aufx Prvs Risr

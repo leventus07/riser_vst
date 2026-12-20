@@ -1,0 +1,17 @@
+# Build-Ordner (werden bei jedem Build neu erzeugt)
+build/
+build-*/
+cmake-build-*/
+dist/
+out/
+
+# Editoren und Betriebssysteme
+.vs/
+.vscode/
+.idea/
+*.user
+.DS_Store
+Thumbs.db
+
+# Lokale Claude-Einstellungen
+.claude/settings.local.json
