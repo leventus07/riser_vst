@@ -48,3 +48,60 @@ target_link_libraries(ui_snapshot
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)
+
+# RISER - choppa auf der Kommandozeile: rechnet den Stutter aus einer WAV-Datei.
+#   choppa_render wort.wav stutter.wav --preset "Crush Run" --bpm 140
+juce_add_console_app(choppa_render PRODUCT_NAME "choppa_render")
+
+target_sources(choppa_render
+    PRIVATE
+        choppa_render/Main.cpp
+        ${PROJECT_SOURCE_DIR}/plugins/choppa/Source/ChoppaSettings.cpp
+        ${PROJECT_SOURCE_DIR}/plugins/choppa/Source/ChoppaRenderer.cpp
+        ${PROJECT_SOURCE_DIR}/plugins/choppa/Source/PitchShifter.cpp)
+
+target_include_directories(choppa_render PRIVATE ${PROJECT_SOURCE_DIR}/plugins/choppa/Source)
+
+target_compile_definitions(choppa_render PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+
+target_link_libraries(choppa_render
+    PRIVATE
+        vibe_core
+        juce::juce_audio_formats
+        juce::juce_dsp
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_warning_flags)
+
+# Screenshot-Werkzeug fuer RISER - choppa (wie ui_snapshot).
+#   choppa_snapshot wort.wav bilder/ 2
+juce_add_gui_app(choppa_snapshot PRODUCT_NAME "choppa_snapshot")
+
+target_sources(choppa_snapshot
+    PRIVATE
+        choppa_snapshot/Main.cpp
+        ${PROJECT_SOURCE_DIR}/plugins/choppa/Source/PluginProcessor.cpp
+        ${PROJECT_SOURCE_DIR}/plugins/choppa/Source/PluginEditor.cpp
+        ${PROJECT_SOURCE_DIR}/plugins/choppa/Source/ChoppaComponents.cpp
+        ${PROJECT_SOURCE_DIR}/plugins/choppa/Source/ChoppaParameters.cpp
+        ${PROJECT_SOURCE_DIR}/plugins/choppa/Source/ChoppaSettings.cpp
+        ${PROJECT_SOURCE_DIR}/plugins/choppa/Source/ChoppaRenderer.cpp
+        ${PROJECT_SOURCE_DIR}/plugins/choppa/Source/PitchShifter.cpp)
+
+target_include_directories(choppa_snapshot PRIVATE ${PROJECT_SOURCE_DIR}/plugins/choppa/Source)
+
+target_compile_definitions(choppa_snapshot
+    PRIVATE
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JucePlugin_Name="RISER - choppa")
+
+target_link_libraries(choppa_snapshot
+    PRIVATE
+        vibe_core
+        vibe_ui
+        juce::juce_audio_utils
+        juce::juce_dsp
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_warning_flags)

@@ -38,6 +38,7 @@ public:
     std::function<void()> onCurveGestureStart, onCurveGestureEnd;
     std::function<void (Selection)> onSelectionChange;
     std::function<void()> onSelectionReset;
+    std::function<void (double)> onRawClick;   ///< RAW: a click without dragging, at position 0..1 (optional)
     std::function<void()> onDragOut;
 
     void paint (juce::Graphics&) override;

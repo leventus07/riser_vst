@@ -4,7 +4,8 @@ namespace vibe
 {
 
 /** LISTEN: plays the rendered clip (FX) or the selected part of the take (RAW) inside the
-    plugin, mixed on top of the plugin's output.
+    plugin, mixed on top of the plugin's output. `custom` plays any other buffer a plugin
+    puts there (e.g. the clip followed by the word).
 
     Buffers are swapped in from other threads under a SpinLock; the audio thread only ever
     try-locks and never owns or frees a buffer, so it never blocks or deallocates.
@@ -12,7 +13,7 @@ namespace vibe
 class PreviewPlayer
 {
 public:
-    enum class Source { none = 0, fx = 1, raw = 2 };
+    enum class Source { none = 0, fx = 1, raw = 2, custom = 3 };
 
     void prepare (double hostSampleRate) noexcept { hostRate.store (hostSampleRate > 0.0 ? hostSampleRate : 44100.0); }
 
@@ -37,7 +38,7 @@ private:
         double sampleRate = 0.0;
     };
 
-    Entry entries[3];
+    Entry entries[4];
     juce::SpinLock lock;
 
     std::atomic<int> requestedSource { 0 };

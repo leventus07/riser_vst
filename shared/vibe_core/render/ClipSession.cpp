@@ -102,6 +102,7 @@ void ClipSession::setTake (std::shared_ptr<Take> newTake, const Selection* selec
         preview.stop();
         preview.setBuffer (PreviewPlayer::Source::fx, nullptr, 0.0);
         preview.setBuffer (PreviewPlayer::Source::raw, nullptr, 0.0);
+        preview.setBuffer (PreviewPlayer::Source::custom, nullptr, 0.0);
         return;
     }
 
@@ -224,6 +225,15 @@ void ClipSession::listen (PreviewPlayer::Source source)
         preview.stop();
     else
         preview.play (source);
+}
+
+void ClipSession::playBuffer (std::unique_ptr<juce::AudioBuffer<float>> buffer, double sampleRate)
+{
+    if (buffer == nullptr || buffer->getNumSamples() < 2 || sampleRate <= 0.0)
+        return;
+
+    preview.setBuffer (PreviewPlayer::Source::custom, std::move (buffer), sampleRate);
+    preview.play (PreviewPlayer::Source::custom);
 }
 
 //==============================================================================

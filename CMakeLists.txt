@@ -2,7 +2,8 @@
 #  RISER Plugins
 #  Ein Repository fuer alle Plugins: gemeinsamer Kern + ein Ordner pro Plugin.
 #    plugins/preVerse  -> "RISER - preVerse" (Reverse-Reverb-Riser)
-#    spaeter: plugins/echo ("RISER - echo"), plugins/choppa ("RISER - choppa")
+#    plugins/choppa    -> "RISER - choppa"   (Silben-Stutter-Riser)
+#    plugins/echo      -> "RISER - echo"     (Reverse-Delay-Riser, eigener Branch)
 #
 #  Bauen (Windows, Mac, Linux):
 #     cmake -B build -DCMAKE_BUILD_TYPE=Release
@@ -50,6 +51,11 @@ juce_add_module(${CMAKE_CURRENT_SOURCE_DIR}/shared/vibe_ui)
 
 # --- Plugins -----------------------------------------------------------------
 add_subdirectory(plugins/preVerse)
+add_subdirectory(plugins/choppa)
+
+# Ein Ziel fuer alle Plugins (VST3, AU, Standalone): cmake --build build --target RISER_Plugins
+add_custom_target(RISER_Plugins)
+add_dependencies(RISER_Plugins PreVerse_All Choppa_All)
 
 # --- Werkzeuge und Tests -----------------------------------------------------
 if(VIBE_BUILD_TOOLS)

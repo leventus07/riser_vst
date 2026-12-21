@@ -28,9 +28,9 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+# Alle Plugins liegen nach dem Build unter build/plugins/<Ordner>/<Name>_artefacts/Release.
+# Die Schritte unten gehen in einer Schleife ueber alle, damit neue Plugins automatisch dabei sind.
 env:
-  PLUGIN_DIR: build/plugins/preVerse/PreVerse_artefacts/Release
-  PLUGIN_NAME: RISER - preVerse
   PLUGINVAL_VERSION: v1.0.4
 
 jobs:
@@ -50,7 +50,7 @@ jobs:
 
       - name: Build
         id: build
-        run: cmake --build build --config Release --parallel 4 --target PreVerse_VST3 PreVerse_Standalone VibeTests
+        run: cmake --build build --config Release --parallel 4 --target RISER_Plugins VibeTests
 
       - name: Unit tests
         run: ctest --test-dir build -C Release --output-on-failure
@@ -59,20 +59,23 @@ jobs:
         id: pack
         run: |
           mkdir -p dist
-          cp -r "$PLUGIN_DIR/VST3/$PLUGIN_NAME.vst3" dist/
-          cp "$PLUGIN_DIR/Standalone/$PLUGIN_NAME.exe" dist/
+          for dir in build/plugins/*/*_artefacts/Release; do
+            cp -r "$dir"/VST3/*.vst3 dist/
+            cp "$dir"/Standalone/*.exe dist/
+          done
+          ls dist
           cat > dist/INSTALLATION.txt <<'TXT'
-          RISER - preVerse fuer Windows
-          =============================
+          RISER-Plugins fuer Windows
+          ==========================
 
-          1. Den Ordner "RISER - preVerse.vst3" kopieren nach:
+          1. Die Ordner "RISER - ... .vst3" kopieren nach:
                 C:\Program Files\Common Files\VST3
              (Windows fragt nach Administrator-Rechten: einfach bestaetigen.)
           2. FL Studio oeffnen: Options -> Manage plugins -> "Find installed plugins".
           3. Im Mixer auf der Vocal-Spur einen Slot anklicken und
-             "RISER - preVerse" auswaehlen.
+             das Plugin auswaehlen (alle beginnen mit "RISER - ").
 
-          "RISER - preVerse.exe" ist dieselbe Oberflaeche ohne DAW,
+          Die .exe-Dateien sind dieselben Oberflaechen ohne DAW,
           zum schnellen Ausprobieren (Audiodatei aufs Fenster ziehen).
           TXT
 
@@ -88,8 +91,10 @@ jobs:
         run: |
           curl -sSL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/$PLUGINVAL_VERSION/pluginval_Windows.zip"
           7z x -y pluginval.zip > /dev/null
-          ./pluginval.exe --strictness-level 10 --verbose --output-dir pluginval-log \
-                          --validate "$PLUGIN_DIR/VST3/$PLUGIN_NAME.vst3"
+          for plugin in build/plugins/*/*_artefacts/Release/VST3/*.vst3; do
+            echo "=== pluginval: $plugin"
+            ./pluginval.exe --strictness-level 10 --verbose --output-dir pluginval-log --validate "$plugin"
+          done
 
       - name: Upload pluginval log
         if: ${{ failure() }}
@@ -112,7 +117,7 @@ jobs:
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
-        run: cmake --build build --config Release --parallel 4 --target PreVerse_AU PreVerse_VST3 PreVerse_Standalone VibeTests
+        run: cmake --build build --config Release --parallel 4 --target RISER_Plugins VibeTests
 
       - name: Unit tests
         run: ctest --test-dir build -C Release --output-on-failure
@@ -121,21 +126,24 @@ jobs:
         id: pack
         run: |
           mkdir -p dist
-          cp -R "$PLUGIN_DIR/AU/$PLUGIN_NAME.component" dist/
-          cp -R "$PLUGIN_DIR/VST3/$PLUGIN_NAME.vst3" dist/
-          cp -R "$PLUGIN_DIR/Standalone/$PLUGIN_NAME.app" dist/
+          for dir in build/plugins/*/*_artefacts/Release; do
+            cp -R "$dir"/AU/*.component dist/
+            cp -R "$dir"/VST3/*.vst3 dist/
+            cp -R "$dir"/Standalone/*.app dist/
+          done
+          ls dist
           cat > dist/INSTALLATION.txt <<'TXT'
-          RISER - preVerse fuer Mac (Apple Silicon und Intel)
-          ===================================================
+          RISER-Plugins fuer Mac (Apple Silicon und Intel)
+          ================================================
 
-          1. "RISER - preVerse.component" (fuer Logic) kopieren nach:
+          1. Die ".component"-Dateien (fuer Logic) kopieren nach:
                 ~/Library/Audio/Plug-Ins/Components
-             "RISER - preVerse.vst3" (andere DAWs) nach:
+             Die ".vst3"-Dateien (andere DAWs) nach:
                 ~/Library/Audio/Plug-Ins/VST3
-          2. Das Plugin ist nicht bei Apple signiert. Einmal im Terminal ausfuehren:
-                xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"RISER - preVerse.component"
-                xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"RISER - preVerse.vst3"
-          3. Logic neu starten. Das Plugin steht unter Audio Units -> RISER.
+          2. Die Plugins sind nicht bei Apple signiert. Einmal im Terminal ausfuehren:
+                xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/RISER*
+                xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/RISER*
+          3. Logic neu starten. Die Plugins stehen unter Audio Units -> RISER.
           TXT
 
       - name: Upload plugin
@@ -151,8 +159,15 @@ jobs:
           curl -sSL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/$PLUGINVAL_VERSION/pluginval_macOS.zip"
           unzip -q pluginval.zip
           PV=pluginval.app/Contents/MacOS/pluginval
-          $PV --strictness-level 10 --verbose --validate "$PLUGIN_DIR/VST3/$PLUGIN_NAME.vst3"
+          for plugin in build/plugins/*/*_artefacts/Release/VST3/*.vst3; do
+            echo "=== pluginval: $plugin"
+            $PV --strictness-level 10 --verbose --validate "$plugin"
+          done
           mkdir -p ~/Library/Audio/Plug-Ins/Components
-          cp -R "$PLUGIN_DIR/AU/$PLUGIN_NAME.component" ~/Library/Audio/Plug-Ins/Components/
+          cp -R build/plugins/*/*_artefacts/Release/AU/*.component ~/Library/Audio/Plug-Ins/Components/
           killall -9 AudioComponentRegistrar || true
-          auval -v aufx Prvs Risr
+          for comp in build/plugins/*/*_artefacts/Release/AU/*.component; do
+            code=$(/usr/libexec/PlistBuddy -c "Print :AudioComponents:0:subtype" "$comp/Contents/Info.plist")
+            echo "=== auval: $comp ($code)"
+            auval -v aufx "$code" Risr
+          done

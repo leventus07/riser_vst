@@ -80,6 +80,10 @@ public:
     /** Plays the clip (FX) or the selected part of the take (RAW). */
     void listen (PreviewPlayer::Source source);
 
+    /** Plays any buffer through the preview (PreviewPlayer::Source::custom), for example the
+        clip followed by the word, or a single repeat. Any thread except the audio thread. */
+    void playBuffer (std::unique_ptr<juce::AudioBuffer<float>> buffer, double sampleRate);
+
     //==============================================================================
     // Saving inside the DAW project
     void writeState (juce::ValueTree& tree);

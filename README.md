@@ -8,7 +8,7 @@ ihn als WAV-Datei direkt in deine Spur.
 |---|---|---|
 | **RISER - preVerse** | Reverse-Reverb-Riser (rückwärts laufender Hall) | fertig zum Testen |
 | **RISER - echo** | Reverse-Delay-Riser (rückwärts laufende Echos im Takt) | geplant |
-| **RISER - choppa** | Stutter-Effekte | geplant |
+| **RISER - choppa** | Silben-Stutter-Riser (eine Silbe im Takt wiederholt, 9 Effekt-Module, 9 Presets) | fertig zum Testen |
 
 ![RISER - preVerse, FX-Ansicht](docs/bilder/preverse-fx.png)
 
@@ -22,16 +22,16 @@ Die Plugins werden automatisch auf GitHub gebaut. Du musst nichts selbst kompili
 2. Links **Build** wählen und den obersten Lauf mit grünem Haken anklicken.
 3. Ganz unten unter **Artifacts** auf **RISER-Windows** klicken. Es lädt eine ZIP-Datei herunter.
 4. ZIP entpacken. Darin liegen:
-   - `RISER - preVerse.vst3` (das Plugin, ein Ordner)
-   - `RISER - preVerse.exe` (dieselbe Oberfläche ohne DAW, zum schnellen Ausprobieren)
+   - `RISER - preVerse.vst3` und `RISER - choppa.vst3` (die Plugins, jeweils ein Ordner)
+   - `RISER - preVerse.exe` und `RISER - choppa.exe` (dieselben Oberflächen ohne DAW, zum schnellen Ausprobieren)
    - `INSTALLATION.txt`
 
 ## 2. In FL Studio installieren
 
-1. Den Ordner `RISER - preVerse.vst3` nach `C:\Program Files\Common Files\VST3` kopieren
+1. Die Ordner `RISER - preVerse.vst3` und `RISER - choppa.vst3` nach `C:\Program Files\Common Files\VST3` kopieren
    (Windows fragt nach Administrator-Rechten, einfach bestätigen).
 2. FL Studio: **Options → Manage plugins → Find installed plugins**.
-3. Fertig. Das Plugin heißt in der Liste **RISER - preVerse**.
+3. Fertig. Die Plugins heißen in der Liste **RISER - preVerse** und **RISER - choppa**.
 
 ## 3. So benutzt du preVerse
 
@@ -57,7 +57,47 @@ Aufnahme und Einstellungen werden mit dem FL-Studio-Projekt gespeichert.
 
 ![RISER - preVerse, RAW-Ansicht](docs/bilder/preverse-raw.png)
 
-## 4. Mac und Logic (AU)
+## 4. So benutzt du choppa
+
+choppa nimmt **eine Silbe** und wiederholt sie im Takt direkt vor dem Wort (Stutter), zum Beispiel
+"mo-mo-mo-money". Das Ende des Clips gehört wie bei preVerse an den Anfang des Wortes.
+
+![RISER - choppa, Tab SOUND](docs/bilder/choppa-sound.png)
+
+1. **Laden und aufnehmen:** wie bei preVerse. choppa auf die Vocal-Spur, **INPUT OPEN**, Wort abspielen
+   (oder Audiodatei aufs Fenster ziehen).
+2. **RECORDING:** Silbe anklicken, die wiederholt werden soll. Die roten Kanten ziehen, um sie zu kürzen
+   (rasten an Silben ein, **Alt** = frei). Doppelklick = zurück zur ersten Silbe.
+3. **RESULT:** der fertige Stutter. Die Linien zeigen, wo jede Wiederholung beginnt, rechts beginnt das Wort.
+   Der grüne Bereich **RISER** ist der Rückwärts-Hall von SPACE, **FIT** ist Stille, damit der Clip auf
+   ganzen Beats beginnt (**FIT BEAT**).
+4. **Balken unter dem Ergebnis:** Lautstärke jeder Wiederholung ziehen (man kann über mehrere malen).
+   Zahl anklicken = stumm, Doppelklick = zurück, **RESET** = alle zurück.
+5. **Linke Seite:**
+   - Großer Regler **REPEATS:** Anzahl der Wiederholungen (bis 8, 16, 32 oder 64, je nach Raster).
+   - **RATE 1/2 bis 1/64**, **DOT** (punktiert), **TRIP** (Triole): Abstand der Wiederholungen im Songtempo.
+   - **FULL:** die ganze Silbe einmal statt Stutter.
+   - **TONE** (Tonhöhe, gleitet zum Wort zurück), **BUILD** (lauter oder leiser zum Wort hin),
+     **LENGTH** (wie lange jede Wiederholung klingt: GAPS, ONE STEP, OVERLAP, WHOLE).
+6. **Tab SOUND:** 9 Module, Name anklicken = an/aus.
+   RUSH (schneller/langsamer/SCATTER), TAPE (Tape-Stop/-Start), ARP (Akkord als Arpeggio),
+   OCTAVE (Oktave dazu), DIRT (Verzerrung/Bitcrusher), PHONE (Telefon-Filter, zwei Punkte ziehen),
+   WIDE (Breite, Chorus, Flanger, Phaser), PAN (links/rechts-Muster), SPACE (Hall: RISER oder GATE).
+   SCATTER, ARP RANDOM und PAN RANDOM nochmal anklicken = neues Zufallsmuster.
+7. **Tab PATTERN:** zeigt, was jedes Modul auf den ersten 8 Wiederholungen macht. Zahl oben anklicken =
+   diese Wiederholung allein anhören. **TONE MODE:** PITCH (nur Tonhöhe), FORMANT (nur Klangfarbe),
+   BOTH (beides, wie schneller abspielen).
+8. **Oben:** Presets (‹ Name ›, Klick auf den Namen = Liste), Würfel = Zufalls-Sound,
+   Diskette = eigenes Preset speichern, Pfeile = Rückgängig / Wiederholen (Strg+Z / Strg+Umschalt+Z).
+9. **Anhören:** **LISTEN** = Ergebnis, **CONTEXT** = Ergebnis und danach das Wort, **RAW** = deine Aufnahme.
+10. **Reinziehen:** **DRAG RESULT** (oder die Wellenform) in die Playlist ziehen, Ende an den Wortanfang.
+    Danach **INPUT CLOSED**.
+
+Ergebnisse liegen zusätzlich in `Dokumente\RISER\choppa`, eigene Presets in `Dokumente\RISER\choppa\Presets`.
+
+![RISER - choppa, Tab PATTERN](docs/bilder/choppa-pattern.png)
+
+## 5. Mac und Logic (AU)
 
 Der Mac-Build startet nur von Hand: **Actions → Build → Run workflow**, Haken bei
 **Auch für Mac bauen**. Danach gibt es das Artifact **RISER-Mac** mit AU (für Logic), VST3 und
@@ -77,8 +117,11 @@ shared/vibe_core   Gemeinsamer Kern: Aufnahme, Silben-Erkennung, Offline-Rechnen
 shared/vibe_ui     Gemeinsame Oberfläche: Wellenform mit Griffen und Kurve, Regler, Knöpfe,
                    Drag-Balken, Statuszeile, Hilfe
 plugins/preVerse   RISER - preVerse (Renderer, Processor, Editor)
+plugins/choppa     RISER - choppa (Einstellungen + Presets, Renderer, Pitch-Shifter, Parameter,
+                   Processor, Editor mit Modul-Karten und Pattern-Ansicht)
 tools/vibe_render  Kommandozeile: rechnet einen Riser aus einer WAV-Datei, ohne DAW
-tools/ui_snapshot  Speichert Bilder der Oberfläche (für Doku und Kontrolle)
+tools/choppa_render  Dasselbe für choppa (alle Presets und Module per Option)
+tools/ui_snapshot, tools/choppa_snapshot  Speichern Bilder der Oberfläche (für Doku und Kontrolle)
 tests/             Automatische Tests (laufen bei jedem Build auf GitHub)
 ```
 
@@ -92,7 +135,7 @@ mit C++", Mac: Xcode), Git. JUCE 9.0.7 wird beim ersten Konfigurieren automatisc
 
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --target PreVerse_VST3 PreVerse_Standalone VibeTests
+cmake --build build --config Release --target RISER_Plugins VibeTests
 ctest --test-dir build -C Release --output-on-failure
 ```
 
@@ -104,9 +147,11 @@ Klang ohne DAW ausprobieren:
 
 ```bash
 vibe_render preverse wort.wav riser.wav --length 60 --character phone --tremolo 16 --bpm 140
+choppa_render wort.wav stutter.wav --preset "Crush Run" --bpm 140
+choppa_render wort.wav stutter.wav --repeats 6 --grid 16 --on rush,pan --set rushMode=2   # 2 = SCATTER
 ```
 
 ### Wichtig
 
-`PLUGIN_CODE` und `PLUGIN_MANUFACTURER_CODE` in `plugins/preVerse/CMakeLists.txt` nie ändern,
+`PLUGIN_CODE` und `PLUGIN_MANUFACTURER_CODE` in `plugins/*/CMakeLists.txt` nie ändern,
 sonst finden FL Studio und Logic das Plugin in alten Projekten nicht mehr.
