@@ -1,9 +1,16 @@
-// ui_snapshot: opens the preVerse window without a DAW, loads an audio file and saves
+// ui_snapshot: opens a plugin window without a DAW, loads an audio file and saves
 // screenshots (FX view, RAW view, quick guide) as PNG. Used to check the layout.
-//   ui_snapshot input.wav output_folder
+//   ui_snapshot input.wav output_folder        (preVerse)
+//   ui_snapshot_echo input.wav output_folder   (echo)
+// Which plugin is shown is set in tools/CMakeLists.txt (SNAPSHOT_PROCESSOR / SNAPSHOT_NAME).
 
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+
+#ifndef SNAPSHOT_PROCESSOR
+ #define SNAPSHOT_PROCESSOR preverse::PreVerseProcessor
+ #define SNAPSHOT_NAME "preverse"
+#endif
 
 class SnapshotApp : public juce::JUCEApplication
 {
@@ -28,7 +35,7 @@ public:
         outDir = juce::File::getCurrentWorkingDirectory().getChildFile (args[1].unquoted());
         outDir.createDirectory();
 
-        processor = std::make_unique<preverse::PreVerseProcessor>();
+        processor = std::make_unique<SNAPSHOT_PROCESSOR>();
         processor->prepareToPlay (48000.0, 512);
 
         juce::String message;
@@ -41,17 +48,17 @@ public:
 
         juce::Timer::callAfterDelay (600, [this]
         {
-            save ("preverse_fx.png");
+            save (SNAPSHOT_NAME "_fx.png");
             click ("raw");
 
             juce::Timer::callAfterDelay (400, [this]
             {
-                save ("preverse_raw.png");
+                save (SNAPSHOT_NAME "_raw.png");
                 click ("help");
 
                 juce::Timer::callAfterDelay (400, [this]
                 {
-                    save ("preverse_help.png");
+                    save (SNAPSHOT_NAME "_help.png");
                     quit();
                 });
             });
@@ -91,7 +98,7 @@ private:
     }
 
     juce::File outDir;
-    std::unique_ptr<preverse::PreVerseProcessor> processor;
+    std::unique_ptr<SNAPSHOT_PROCESSOR> processor;
     std::unique_ptr<juce::AudioProcessorEditor> editor;
 };
 

@@ -4,6 +4,7 @@
 //   vibe_render preverse in.wav out.wav [--length 50] [--character classic|phone|chorus]
 //               [--tremolo 8|16|32|64] [--bpm 120] [--curve 0]
 //               [--select auto|all|<start>:<end>]   (fractions 0..1 of the input)
+//   vibe_render echo in.wav out.wav ...  (see EchoRender.cpp)
 
 #include <vibe_core/vibe_core.h>
 #include "PreVerseRenderer.h"
@@ -22,11 +23,16 @@ static juce::String argValue (const juce::StringArray& args, const juce::String&
     return i >= 0 && i + 1 < args.size() ? args[i + 1] : fallback;
 }
 
+int renderEcho (const juce::StringArray& args);   // EchoRender.cpp
+
 int main (int argc, char* argv[])
 {
     juce::StringArray args;
     for (int i = 1; i < argc; ++i)
         args.add (juce::String::fromUTF8 (argv[i]));
+
+    if (args.size() > 0 && args[0] == "echo")
+        return renderEcho (args);
 
     if (args.size() < 3 || args[0] != "preverse")
         return fail ("usage: vibe_render preverse in.wav out.wav [--length 50] [--character classic|phone|chorus]\n"

@@ -6,9 +6,14 @@ target_sources(VibeTests
         TestMain.cpp
         CoreTests.cpp
         PreVerseTests.cpp
-        ${PROJECT_SOURCE_DIR}/plugins/preVerse/Source/PreVerseRenderer.cpp)
+        EchoTests.cpp
+        ${PROJECT_SOURCE_DIR}/plugins/preVerse/Source/PreVerseRenderer.cpp
+        ${PROJECT_SOURCE_DIR}/plugins/echo/Source/EchoRenderer.cpp)
 
-target_include_directories(VibeTests PRIVATE ${PROJECT_SOURCE_DIR}/plugins/preVerse/Source)
+target_include_directories(VibeTests
+    PRIVATE
+        ${PROJECT_SOURCE_DIR}/plugins/preVerse/Source
+        ${PROJECT_SOURCE_DIR}/plugins/echo/Source)
 
 target_compile_definitions(VibeTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
 

@@ -7,7 +7,7 @@ ihn als WAV-Datei direkt in deine Spur.
 | Plugin | Was es macht | Stand |
 |---|---|---|
 | **RISER - preVerse** | Reverse-Reverb-Riser (rückwärts laufender Hall) | fertig zum Testen |
-| **RISER - echo** | Reverse-Delay-Riser (rückwärts laufende Echos im Takt) | geplant |
+| **RISER - echo** | Reverse-Delay-Riser (Echos im Takt, die zum Wort hin lauter werden) | fertig zum Testen |
 | **RISER - choppa** | Stutter-Effekte | geplant |
 
 ![RISER - preVerse, FX-Ansicht](docs/bilder/preverse-fx.png)
@@ -22,16 +22,16 @@ Die Plugins werden automatisch auf GitHub gebaut. Du musst nichts selbst kompili
 2. Links **Build** wählen und den obersten Lauf mit grünem Haken anklicken.
 3. Ganz unten unter **Artifacts** auf **RISER-Windows** klicken. Es lädt eine ZIP-Datei herunter.
 4. ZIP entpacken. Darin liegen:
-   - `RISER - preVerse.vst3` (das Plugin, ein Ordner)
-   - `RISER - preVerse.exe` (dieselbe Oberfläche ohne DAW, zum schnellen Ausprobieren)
+   - `RISER - preVerse.vst3` und `RISER - echo.vst3` (die Plugins, je ein Ordner)
+   - `RISER - preVerse.exe` und `RISER - echo.exe` (dieselben Oberflächen ohne DAW, zum schnellen Ausprobieren)
    - `INSTALLATION.txt`
 
 ## 2. In FL Studio installieren
 
-1. Den Ordner `RISER - preVerse.vst3` nach `C:\Program Files\Common Files\VST3` kopieren
+1. Die Ordner `RISER - preVerse.vst3` und `RISER - echo.vst3` nach `C:\Program Files\Common Files\VST3` kopieren
    (Windows fragt nach Administrator-Rechten, einfach bestätigen).
 2. FL Studio: **Options → Manage plugins → Find installed plugins**.
-3. Fertig. Das Plugin heißt in der Liste **RISER - preVerse**.
+3. Fertig. Die Plugins heißen in der Liste **RISER - preVerse** und **RISER - echo**.
 
 ## 3. So benutzt du preVerse
 
@@ -57,11 +57,38 @@ Aufnahme und Einstellungen werden mit dem FL-Studio-Projekt gespeichert.
 
 ![RISER - preVerse, RAW-Ansicht](docs/bilder/preverse-raw.png)
 
-## 4. Mac und Logic (AU)
+## 4. So benutzt du echo
+
+echo baut einen rhythmischen Anlauf: Kopien der Silbe im Takt deines Projekts, die zum Wort hin
+lauter werden (wie "Silbe umdrehen, Delay drauf, wieder umdrehen", nur in einem Schritt).
+
+![RISER - echo, FX-Ansicht](docs/bilder/echo-fx.png)
+
+1. **Mixer:** Auf der Vocal-Spur **RISER - echo** laden. Oben rechts muss **INPUT OPEN** stehen.
+2. **Wort abspielen:** echo nimmt auf (bis 10 Sekunden) und rechnet sofort. Oder eine Audiodatei
+   auf das Fenster ziehen.
+3. **RAW:** Mit den zwei Griffen die Silbe wählen, die wiederholt wird (rasten an Silben ein,
+   **Alt** = frei). Doppelklick setzt zurück.
+4. **FX:**
+   - Großer Regler **REPEATS**: wie viele Echos (2 bis 14). Darunter steht die Länge in Sekunden.
+   - **GRID 1/2 bis 1/64**: Abstand der Echos im Tempo deines Projekts. **DOT** = punktiert (× 1,5),
+     **TRIP** = Triole (× 2/3).
+   - **CLASSIC / PHONE / CHORUS:** Klangfarbe (sauber, wie aus dem Telefon, breit und schwebend).
+   - **PING-PONG:** Die Echos springen abwechselnd links und rechts, weit hinten breiter, zum Wort hin enger.
+   - Punkt auf der Linie ziehen: nach oben werden die Echos früher laut, nach unten später.
+5. **Reinziehen:** Den Balken **DRAG INTO DAW** in die Playlist ziehen. Das **Ende** des Clips gehört
+   an den **Anfang** des Wortes. Liegt das Wort auf dem Raster, liegen auch alle Echos auf dem Raster.
+6. **INPUT CLOSED** klicken, damit der Clip auf derselben Spur nicht wieder aufgenommen wird.
+
+Jeder Clip wird zusätzlich in `Dokumente\RISER\echo` gespeichert.
+
+![RISER - echo, RAW-Ansicht](docs/bilder/echo-raw.png)
+
+## 5. Mac und Logic (AU)
 
 Der Mac-Build startet nur von Hand: **Actions → Build → Run workflow**, Haken bei
 **Auch für Mac bauen**. Danach gibt es das Artifact **RISER-Mac** mit AU (für Logic), VST3 und
-einer Standalone-App, für Apple Silicon und Intel. Die Anleitung liegt als `INSTALLATION.txt` bei.
+Standalone-Apps aller Plugins, für Apple Silicon und Intel. Die Anleitung liegt als `INSTALLATION.txt` bei.
 Weil das Plugin nicht bei Apple signiert ist, muss man einmal den `xattr`-Befehl aus der Anleitung
 im Terminal ausführen.
 
@@ -77,8 +104,9 @@ shared/vibe_core   Gemeinsamer Kern: Aufnahme, Silben-Erkennung, Offline-Rechnen
 shared/vibe_ui     Gemeinsame Oberfläche: Wellenform mit Griffen und Kurve, Regler, Knöpfe,
                    Drag-Balken, Statuszeile, Hilfe
 plugins/preVerse   RISER - preVerse (Renderer, Processor, Editor)
-tools/vibe_render  Kommandozeile: rechnet einen Riser aus einer WAV-Datei, ohne DAW
-tools/ui_snapshot  Speichert Bilder der Oberfläche (für Doku und Kontrolle)
+plugins/echo       RISER - echo (Renderer, Processor, Editor)
+tools/vibe_render  Kommandozeile: rechnet einen Clip aus einer WAV-Datei, ohne DAW
+tools/ui_snapshot  Speichert Bilder der Oberfläche (für Doku und Kontrolle), ui_snapshot_echo für echo
 tests/             Automatische Tests (laufen bei jedem Build auf GitHub)
 ```
 
@@ -92,7 +120,7 @@ mit C++", Mac: Xcode), Git. JUCE 9.0.7 wird beim ersten Konfigurieren automatisc
 
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --target PreVerse_VST3 PreVerse_Standalone VibeTests
+cmake --build build --config Release --target RISER_Plugins VibeTests
 ctest --test-dir build -C Release --output-on-failure
 ```
 
@@ -104,9 +132,10 @@ Klang ohne DAW ausprobieren:
 
 ```bash
 vibe_render preverse wort.wav riser.wav --length 60 --character phone --tremolo 16 --bpm 140
+vibe_render echo wort.wav anlauf.wav --repeats 8 --grid 16 --dot --character chorus --pingpong --bpm 140
 ```
 
 ### Wichtig
 
-`PLUGIN_CODE` und `PLUGIN_MANUFACTURER_CODE` in `plugins/preVerse/CMakeLists.txt` nie ändern,
-sonst finden FL Studio und Logic das Plugin in alten Projekten nicht mehr.
+`PLUGIN_CODE` und `PLUGIN_MANUFACTURER_CODE` in `plugins/*/CMakeLists.txt` nie ändern,
+sonst finden FL Studio und Logic die Plugins in alten Projekten nicht mehr.
