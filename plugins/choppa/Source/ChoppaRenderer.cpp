@@ -158,9 +158,12 @@ void Renderer::renderWide (const Stereo& send, WideMode mode, double sr, juce::A
     if (mode == WideMode::chorus)  { base = 0.021;  depth = 0.0045; rate = 0.7; }
     if (mode == WideMode::flanger) { base = 0.0032; depth = 0.0026; rate = 0.32; feedback = 0.62; }
 
-    // a delay inside a feedback loop can't be shorter than one block (128 samples) in Web Audio
-    const double minDelay = feedback > 0.0 ? 128.0 / sr : 1.0 / sr;
-    const int bufferSize = (int) std::ceil ((base * 1.45 + depth + 128.0 / sr + 0.01) * sr) + 8;
+    // The browser runs a feedback loop one processing block late: what goes back into the delay is
+    // the delay output from 128 samples earlier (on top of the delay time). Measured in Chromium:
+    // 1 ms delay + feedback -> echoes 1 ms, then every 1 ms + 128 samples. FLANGER copies that,
+    // so the comb filter sits where it does in the original.
+    constexpr int blockDelay = 128;
+    const int bufferSize = (int) std::ceil ((base * 1.45 + depth + 0.01) * sr) + 8;
 
     for (int side = 0; side < 2; ++side)
     {
@@ -169,11 +172,16 @@ void Renderer::renderWide (const Stereo& send, WideMode mode, double sr, juce::A
         const double delay0 = base * (side == 0 ? 1.0 : 1.45);
         const double sign = side == 0 ? 1.0 : -1.0;
         std::vector<float> line[2] = { std::vector<float> ((size_t) bufferSize, 0.0f), std::vector<float> ((size_t) bufferSize, 0.0f) };
+        std::vector<float> history[2];
+        if (feedback > 0.0)
+            for (auto& h : history)
+                h.assign ((size_t) n, 0.0f);
         int write = 0;
 
         for (int i = 0; i < n; ++i)
         {
-            const double d = juce::jmax (minDelay, delay0 + sign * depth * std::sin (twoPi * rate * i / sr));
+            // linear interpolation like the browser's delay; never closer than one sample
+            const double d = juce::jmax (1.0 / sr, delay0 + sign * depth * std::sin (twoPi * rate * i / sr));
             double readPos = write - d * sr;
             while (readPos < 0.0)
                 readPos += bufferSize;
@@ -186,7 +194,16 @@ void Renderer::renderWide (const Stereo& send, WideMode mode, double sr, juce::A
             {
                 const auto& l = line[ch];
                 y[ch] = (1.0f - frac) * l[(size_t) (r0 % bufferSize)] + frac * l[(size_t) ((r0 + 1) % bufferSize)];
-                line[ch][(size_t) write] = send.ch[ch][(size_t) i] + (float) feedback * y[ch];
+
+                float in = send.ch[ch][(size_t) i];
+                if (feedback > 0.0)
+                {
+                    if (i >= blockDelay)
+                        in += (float) feedback * history[ch][(size_t) (i - blockDelay)];
+                    history[ch][(size_t) i] = y[ch];
+                }
+
+                line[ch][(size_t) write] = in;
             }
 
             write = (write + 1) % bufferSize;
