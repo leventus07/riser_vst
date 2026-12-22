@@ -74,10 +74,12 @@ lauter werden (wie "Silbe umdrehen, Delay drauf, wieder umdrehen", nur in einem 
    - **GRID 1/2 bis 1/64**: Abstand der Echos im Tempo deines Projekts. **DOT** = punktiert (× 1,5),
      **TRIP** = Triole (× 2/3).
    - **CLASSIC / PHONE / CHORUS:** Klangfarbe (sauber, wie aus dem Telefon, breit und schwebend).
-   - **PING-PONG:** Die Echos springen abwechselnd links und rechts, weit hinten breiter, zum Wort hin enger.
+   - **PING-PONG:** Die Echos springen abwechselnd links und rechts (das erste links), weit hinten breiter, zum Wort hin enger.
    - Punkt auf der Linie ziehen: nach oben werden die Echos früher laut, nach unten später.
 5. **Reinziehen:** Den Balken **DRAG INTO DAW** in die Playlist ziehen. Das **Ende** des Clips gehört
    an den **Anfang** des Wortes. Liegt das Wort auf dem Raster, liegen auch alle Echos auf dem Raster.
+   Das letzte Echo kommt dann einen Rasterschritt vor dem Wort. Soll es direkt auf dem Wort landen
+   (so klingen die meisten REPLIC8-Hörbeispiele), schieb den Clip um einen Rasterschritt nach rechts.
 6. **INPUT CLOSED** klicken, damit der Clip auf derselben Spur nicht wieder aufgenommen wird.
 
 Jeder Clip wird zusätzlich in `Dokumente\RISER\echo` gespeichert.

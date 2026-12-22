@@ -173,11 +173,17 @@ struct EchoTest : juce::UnitTest
             }
         }
 
-        beginTest ("ping-pong: alternating sides, wide far away, centred at the word");
+        beginTest ("ping-pong: starts left, alternates, wide far away, closer at the word");
         {
-            expectLessThan (echo::Renderer::pingPongPan (1, 8), 0.0);      // next to the word: left
-            expectGreaterThan (echo::Renderer::pingPongPan (2, 8), 0.0);   // then right
-            expectGreaterThan (std::abs (echo::Renderer::pingPongPan (8, 8)), std::abs (echo::Renderer::pingPongPan (1, 8)) + 0.25);
+            expectLessThan (echo::Renderer::pingPongPan (8, 8), 0.0);      // farthest (plays first): left
+            expectGreaterThan (echo::Renderer::pingPongPan (7, 8), 0.0);   // then right
+            expectGreaterThan (echo::Renderer::pingPongPan (1, 8), 0.0);   // 8 repeats: the last one is right
+            expectLessThan (echo::Renderer::pingPongPan (1, 7), 0.0);      // 7 repeats: the last one is left
+            expectGreaterThan (std::abs (echo::Renderer::pingPongPan (8, 8)), std::abs (echo::Renderer::pingPongPan (1, 8)) + 0.15);
+
+            // the right channel comes slightly late, more so far away (measured in the reference)
+            expectWithinAbsoluteError (echo::Renderer::pingPongRightDelaySeconds (1, 8), 0.00035, 1.0e-6);
+            expectWithinAbsoluteError (echo::Renderer::pingPongRightDelaySeconds (8, 8), 0.0008, 1.0e-6);
 
             echo::Params p;
             p.repeats = 4;
@@ -194,8 +200,26 @@ struct EchoTest : juce::UnitTest
                 const double start = clip - k * 0.5;
                 const double l = rmsDb (out->audio, sr, start + 0.03, start + 0.25, 0);
                 const double r = rmsDb (out->audio, sr, start + 0.03, start + 0.25, 1);
-                if (k % 2 == 1) expectGreaterThan (l, r + 1.0, "echo " + juce::String (k) + " left");
-                else            expectGreaterThan (r, l + 1.0, "echo " + juce::String (k) + " right");
+                if ((4 - k) % 2 == 0) expectGreaterThan (l, r + 1.0, "echo " + juce::String (k) + " left");
+                else                  expectGreaterThan (r, l + 1.0, "echo " + juce::String (k) + " right");
+            }
+
+            // the right copy of the farthest echo starts ~0.8 ms after the left one
+            {
+                const int s0 = juce::roundToInt ((clip - 4 * 0.5) * sr);
+                const int w = (int) (0.05 * sr);
+                const auto* L = out->audio.getReadPointer (0);
+                const auto* R = out->audio.getReadPointer (1);
+                int bestLag = 0;
+                double best = -1.0;
+                for (int lag = 0; lag <= 80; ++lag)
+                {
+                    double c = 0.0;
+                    for (int i = 0; i < w; ++i)
+                        c += (double) L[s0 + i] * R[s0 + i + lag];
+                    if (c > best) { best = c; bestLag = lag; }
+                }
+                expectWithinAbsoluteError (bestLag / sr, 0.0008, 1.5 / sr);
             }
 
             const auto sideDb = [&] (int k)
@@ -204,7 +228,7 @@ struct EchoTest : juce::UnitTest
                 return std::abs (rmsDb (out->audio, sr, start + 0.03, start + 0.25, 0)
                                - rmsDb (out->audio, sr, start + 0.03, start + 0.25, 1));
             };
-            expectGreaterThan (sideDb (4), sideDb (1) + 6.0);   // farthest echo is much wider
+            expectGreaterThan (sideDb (4), sideDb (1) + 4.0);   // farthest echo is clearly wider
         }
 
         beginTest ("curve: later swell makes the middle echoes quieter");

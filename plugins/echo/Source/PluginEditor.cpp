@@ -494,9 +494,10 @@ void EchoEditor::timerCallback()
     wave.setInfoText (viewMode == Mode::fx ? juce::String (params.repeats) + " repeats  |  " + gridLabel() : juce::String());
 
     // the knob shows the length in seconds, which also depends on grid and tempo
-    if (! juce::exactlyEqual (session.getBpm(), lastBpm))
+    if (! juce::exactlyEqual (session.getBpm(), lastBpm) || session.hasHostTempo() != lastHostTempo)
     {
         lastBpm = session.getBpm();
+        lastHostTempo = session.hasHostTempo();
         content.repaint (400, 300, 344, 20);
     }
 

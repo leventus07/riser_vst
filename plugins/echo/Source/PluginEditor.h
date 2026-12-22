@@ -76,6 +76,7 @@ private:
     vibe::WaveformView::Mode viewMode = vibe::WaveformView::Mode::fx;
     int lastTakeRevision = -1, lastSelectionRevision = -1, lastResultRevision = -1;
     double lastBpm = -1.0, lastClipSeconds = -1.0;
+    bool lastHostTempo = false;
     bool recording = false;
     double recordingSeconds = 0.0;
     bool curveGestureActive = false;

@@ -68,8 +68,12 @@ public:
     /** Gain of echo k (1 = closest to the word, 0 dB) in dB, bent by the build-up curve. */
     static double echoGainDb (int k, int repeats, double curve) noexcept;
 
-    /** Ping-pong position of echo k: -1 = left, +1 = right. Wide far away, centred at the word. */
+    /** Ping-pong position of echo k: -1 = left, +1 = right. Starts left (farthest echo),
+        wide far away, a bit closer to the middle at the word. */
     static double pingPongPan (int k, int repeats) noexcept;
+
+    /** Ping-pong: how much later the right channel of echo k starts (seconds). */
+    static double pingPongRightDelaySeconds (int k, int repeats) noexcept;
 
     /** Longest clip we render (very slow tempo with 14 x 1/2 dotted). */
     static constexpr double maxClipSeconds = 60.0;
