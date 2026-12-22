@@ -384,6 +384,73 @@ struct ChoppaRendererTest : juce::UnitTest
                 expectLessThan (maxDiff, 1.0e-6f);
             }
         }
+
+        auto maxDifference = [] (const RenderOutput& x, const RenderOutput& y)
+        {
+            float d = x.audio.getNumSamples() == y.audio.getNumSamples() ? 0.0f : 1.0f;
+            for (int ch = 0; ch < 2 && d < 1.0f; ++ch)
+                for (int i = 0; i < x.audio.getNumSamples(); ++i)
+                    d = juce::jmax (d, std::abs (x.audio.getSample (ch, i) - y.audio.getSample (ch, i)));
+            return d;
+        };
+
+        beginTest ("a render stopped during the pitch analysis leaves nothing wrong behind");
+        {
+            Settings s;
+            s.tone = -12.0;
+            s.toneMode = ToneMode::pitch;
+            s.repeats = 4;
+
+            Renderer stopped, fresh;
+            int calls = 0;
+            auto stopSoon = [&calls] { return ++calls > 1; };   // stops inside the analysis
+            expect (stopped.render (input, s, stopSoon) == nullptr);
+
+            auto again = stopped.render (input, s);
+            auto reference = fresh.render (input, s);
+            expect (again != nullptr && reference != nullptr);
+            if (again != nullptr && reference != nullptr)
+                expectLessThan (maxDifference (*again, *reference), 1.0e-6f);
+        }
+
+        beginTest ("sweeping TONE keeps the results identical to a fresh renderer");
+        {
+            Settings s;
+            s.toneMode = ToneMode::pitch;
+            s.repeats = 8;
+            s.on[octave] = true;
+            Renderer sweeping;
+
+            for (double t = -12.0; t <= 12.0; t += 1.5)
+            {
+                s.tone = t;
+                expect (sweeping.render (input, s) != nullptr);
+            }
+
+            s.tone = 5.0;
+            Renderer fresh;
+            auto a = sweeping.render (input, s);
+            auto b = fresh.render (input, s);
+            expect (a != nullptr && b != nullptr);
+            if (a != nullptr && b != nullptr)
+                expectLessThan (maxDifference (*a, *b), 1.0e-6f);
+        }
+
+        beginTest ("the clip ends in silence (no click at the word)");
+        for (int preset : { 3, 4, 5 })   // WIDE on
+            for (double length : { 0.86, 1.6, 2.0 })
+            {
+                Settings s;
+                applyFactoryPreset (s, preset);
+                s.length = length;
+                auto out = renderer.render (input, s);
+                expect (out != nullptr);
+                if (out == nullptr)
+                    continue;
+
+                const int n = out->audio.getNumSamples();
+                expectLessThan (out->audio.getMagnitude (n - 2, 2), 1.0e-3f);
+            }
     }
 };
 

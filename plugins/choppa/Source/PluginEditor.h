@@ -119,6 +119,7 @@ private:
     juce::String infoKey;
 
     CustomPlay customPlay = CustomPlay::none;
+    int customStartTicks = 0;   ///< timer ticks to wait for the audio thread to start a custom buffer
     double contextResultFraction = 1.0;
     int auditionRepeat = -1;
 

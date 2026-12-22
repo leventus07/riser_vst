@@ -718,6 +718,7 @@ bool ChoppaEditor::keyPressed (const juce::KeyPress& key)
 void ChoppaEditor::playCustom (std::unique_ptr<juce::AudioBuffer<float>> buffer, double sampleRate, CustomPlay kind)
 {
     customPlay = kind;
+    customStartTicks = 15;   // the audio thread starts it with its next block (half a second at most)
     session.playBuffer (std::move (buffer), sampleRate);
 }
 
@@ -725,7 +726,7 @@ void ChoppaEditor::playContext()
 {
     auto& preview = session.getPreview();
 
-    if (preview.getPlayingSource() == Source::custom && customPlay == CustomPlay::context)
+    if (customPlay == CustomPlay::context)
     {
         preview.stop();
         customPlay = CustomPlay::none;
@@ -766,7 +767,7 @@ void ChoppaEditor::playRaw()
 {
     auto& preview = session.getPreview();
 
-    if (preview.getPlayingSource() == Source::custom && customPlay == CustomPlay::raw)
+    if (customPlay == CustomPlay::raw)
     {
         preview.stop();
         customPlay = CustomPlay::none;
@@ -993,7 +994,12 @@ void ChoppaEditor::timerCallback()
     auto& preview = session.getPreview();
     const auto playing = preview.getPlayingSource();
 
-    if (playing != Source::custom)
+    // CONTEXT / RAW / single repeats: playing until the custom buffer has started and finished
+    if (playing == Source::custom)
+        customStartTicks = 0;
+    else if (customStartTicks > 0)
+        --customStartTicks;
+    else
         customPlay = CustomPlay::none;
 
     double stutterHead = -1.0, waveHead = -1.0;

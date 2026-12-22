@@ -4,6 +4,7 @@
 #include "ChoppaSettings.h"
 #include "PitchShifter.h"
 #include <map>
+#include <set>
 
 namespace choppa
 {
@@ -60,7 +61,17 @@ private:
     double sourceRate = 0.0;
     Stereo syllable;
     PitchShifter shifter;
+
+    // shifted copies of the syllable. Only what the last render used is kept, and never more than
+    // voiceCacheBudget bytes: a voice that does not fit goes into `scratch` (used right away).
+    static constexpr size_t voiceCacheBudget = 96u * 1024u * 1024u;
     std::map<VoiceKey, Stereo> voices;
+    std::set<VoiceKey> usedVoices;
+    size_t voiceBytes = 0;
+    Stereo scratch;
+
+    static size_t bytesOf (const Stereo& v) noexcept   { return 2 * v.size() * sizeof (float); }
+    void dropUnusedVoices();
 
     // SPACE impulse + one convolver per side (left send -> left IR, right send -> right IR)
     juce::String impulseKey;

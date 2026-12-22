@@ -88,7 +88,10 @@ const Renderer::Stereo& Renderer::voice (double pitchRatio, double formantRatio,
         return syllable;
 
     if (auto it = voices.find (key); it != voices.end())
+    {
+        usedVoices.insert (key);
         return it->second;
+    }
 
     Stereo v;
     const bool shift = key.pitchCents != 0 || key.formantCents != 0;
@@ -99,6 +102,10 @@ const Renderer::Stereo& Renderer::voice (double pitchRatio, double formantRatio,
         for (size_t i = 0; i < mono.size(); ++i)
             mono[i] = 0.5f * (syllable.ch[0][i] + syllable.ch[1][i]);
         shifter.analyse (mono, sourceRate, shouldAbort);
+
+        // stopped half way (a knob moved): this render is thrown away, cache nothing unshifted
+        if (! shifter.isAnalysed())
+            return syllable;
     }
 
     for (int ch = 0; ch < 2; ++ch)
@@ -109,7 +116,37 @@ const Renderer::Stereo& Renderer::voice (double pitchRatio, double formantRatio,
             Dsp::antiAlias (v.ch[ch], sourceRate, speed);
     }
 
+    const size_t bytes = bytesOf (v);
+
+    if (voiceBytes + bytes > voiceCacheBudget)
+        dropUnusedVoices();
+
+    if (voiceBytes + bytes > voiceCacheBudget)
+    {
+        // very long syllable with many different pitches: use it once, keep nothing
+        scratch = std::move (v);
+        return scratch;
+    }
+
+    voiceBytes += bytes;
+    usedVoices.insert (key);
     return voices.emplace (key, std::move (v)).first->second;
+}
+
+void Renderer::dropUnusedVoices()
+{
+    for (auto it = voices.begin(); it != voices.end();)
+    {
+        if (usedVoices.count (it->first) == 0)
+        {
+            voiceBytes -= bytesOf (it->second);
+            it = voices.erase (it);
+        }
+        else
+        {
+            ++it;
+        }
+    }
 }
 
 //==============================================================================
@@ -238,11 +275,15 @@ std::unique_ptr<RenderOutput> Renderer::render (const RenderInput& input, const 
 
         shifter.reset();
         voices.clear();
+        voiceBytes = 0;
         takeId = take.id;
         selStart = range.getStart();
         selEnd = range.getEnd();
         sourceRate = sr;
     }
+
+    usedVoices.clear();
+    scratch = {};
 
     const double syllableSeconds = (double) syllable.size() / sr;
     const auto layout = makeLayout (s, input.bpm, syllableSeconds);
@@ -316,7 +357,10 @@ std::unique_ptr<RenderOutput> Renderer::render (const RenderInput& input, const 
             continue;
 
         const double start = firstHit + hit.time;
-        const double noteLen = noteSeconds (s, hit.interval, syllableSeconds);
+        // LENGTH above 100 % can reach past the word: end (with the release) at the clip end
+        const double noteLen = juce::jmin (noteSeconds (s, hit.interval, syllableSeconds), layout.total - start);
+        if (noteLen <= 0.0)
+            continue;
         const int startSample = (int) std::round (start * sr);
         const int noteSamples = juce::jmax (1, (int) std::round (noteLen * sr));
 
@@ -539,6 +583,15 @@ std::unique_ptr<RenderOutput> Renderer::render (const RenderInput& input, const 
             }
         }
     }
+
+    // --- the last 3 ms fade out, so WIDE echoes or long notes never stop with a click at the word --
+    {
+        const int fade = juce::jmin (total, juce::jmax (1, (int) std::round (0.003 * sr)));
+        out->audio.applyGainRamp (total - fade, fade, 1.0f, 0.0f);
+    }
+
+    dropUnusedVoices();   // keep only what this sound needs
+    scratch = {};
 
     // --- level: never louder than -1.4 dBFS ------------------------------------------------------
     const float peak = out->audio.getMagnitude (0, total);
