@@ -145,6 +145,7 @@ private:
     Selector* addSelector (const char* id, const juce::StringArray& labels, const juce::String& tip);
     void updateKnobText();
     static void layoutRow (const std::vector<juce::Component*>& row, juce::Rectangle<int> area);
+    bool shapeInHeader() const noexcept   { return module == space && riserMode; }
 
     juce::AudioProcessorValueTreeState& state;
     const int module;

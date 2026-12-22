@@ -18,7 +18,7 @@ public:
     void track (const Settings& current, bool userIsDragging);
 
     bool canUndo (const Settings& current) const;
-    bool canRedo() const noexcept                 { return ! future.empty(); }
+    bool canRedo (const Settings& current) const;
 
     /** Returns the settings to go back / forward to (or nothing). */
     std::optional<Settings> undo (const Settings& current);

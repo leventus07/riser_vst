@@ -675,7 +675,10 @@ ModuleCard::ModuleCard (juce::AudioProcessorValueTreeState& s, int m, juce::Undo
                                         "Where the riser goes\nTO WORD: it swells up into the word. "
                                         "TO FIRST: it swells up into the first repeat.");
             auto* shape = addSelector ("spaceShape", spaceRampChoices,
-                                       "GATE shape\nSTEADY, GROW, FADE or LAST ONLY (only the last repeat gets reverb).");
+                                       "SPACE shape: how much reverb every repeat gets\n"
+                                       "STEADY, GROW, FADE or LAST ONLY (only the last repeat). With RISER it sets how "
+                                       "much of every repeat feeds the riser. TO FIRST only uses the first repeat, so "
+                                       "STEADY or FADE give the fullest riser there.");
             row1 = { size, mode };
             riserRow = { length, target };
             gateRow = { shape };
@@ -765,8 +768,11 @@ void ModuleCard::refresh (const Settings& settings)
         for (auto* s : selectors)  s->setAlpha (alpha);
         if (band != nullptr)       band->setAlpha (alpha);
 
+        // SPACE: RISER shows length and target in the second row and moves the shape
+        // selector up into the header, because the shape also sets the riser level
         for (auto* c : riserRow)   c->setVisible (riserMode);
-        for (auto* c : gateRow)    c->setVisible (! riserMode);
+        for (auto* c : gateRow)    c->setVisible (true);
+        resized();
 
         for (auto* s : selectors)
             s->refresh();
@@ -785,9 +791,12 @@ void ModuleCard::paint (juce::Graphics& g)
     g.setColour (isOn ? colour.withAlpha (0.55f) : theme.outline);
     g.drawRoundedRectangle (b, 8.0f, 1.0f);
 
-    g.setColour (colour.withAlpha (isOn ? 0.9f : 0.45f));
-    g.setFont (vibe::Theme::font (9.0f, true));
-    g.drawText (groupName (module), getWidth() - 96, 7, 86, 16, juce::Justification::centredRight);
+    if (! shapeInHeader())
+    {
+        g.setColour (colour.withAlpha (isOn ? 0.9f : 0.45f));
+        g.setFont (vibe::Theme::font (9.0f, true));
+        g.drawText (groupName (module), getWidth() - 96, 7, 86, 16, juce::Justification::centredRight);
+    }
 
     const float textAlpha = isOn ? 1.0f : 0.5f;
     g.setColour (theme.textDim.withMultipliedAlpha (textAlpha));
@@ -849,7 +858,11 @@ void ModuleCard::resized()
     layoutRow (row1, { x, 33, w, 20 });
     layoutRow (row2, { x, 58, w, 20 });
     layoutRow (riserRow, { x, 58, w, 20 });
-    layoutRow (gateRow, { x, 58, w, 20 });
+
+    if (shapeInHeader())
+        layoutRow (gateRow, { getWidth() - 96, 7, 88, 20 });
+    else
+        layoutRow (gateRow, { x, 58, w, 20 });
 }
 
 //==============================================================================

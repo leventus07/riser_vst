@@ -207,6 +207,16 @@ struct ChoppaLayoutTest : juce::UnitTest
             expectEquals (d.grid, 4);
             expectWithinAbsoluteError (d.build, -0.3, 1.0e-9);
             expectWithinAbsoluteError (d.length, 0.5, 1.0e-9);
+
+            // the dice never deals a riser into the first repeat that gets no reverb
+            for (int seed = 0; seed < 400; ++seed)
+            {
+                juce::Random rr (seed);
+                Settings x;
+                randomise (x, rr);
+                expect (! (x.spaceMode == SpaceMode::riser && x.riserTarget == RiserTarget::toFirst
+                           && x.spaceRamp == Ramp::lastOnly));
+            }
         }
     }
 };

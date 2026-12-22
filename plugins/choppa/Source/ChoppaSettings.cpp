@@ -457,6 +457,11 @@ void randomise (Settings& s, juce::Random& r)
     s.spaceRamp = (Ramp) pick (4);
     s.riserLength = pick (4);
     s.riserTarget = (RiserTarget) pick (2);
+
+    // A riser into the first repeat only gets the first repeat's reverb: LAST ONLY would
+    // leave it silent, so the dice never deals that combination.
+    if (s.spaceMode == SpaceMode::riser && s.riserTarget == RiserTarget::toFirst && s.spaceRamp == Ramp::lastOnly)
+        s.spaceRamp = Ramp::steady;
 }
 
 } // namespace choppa

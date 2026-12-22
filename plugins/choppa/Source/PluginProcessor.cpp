@@ -51,11 +51,23 @@ bool UndoHistory::canUndo (const Settings& current) const
     return ! past.empty() || (committed.has_value() && ! same (current, *committed));
 }
 
+bool UndoHistory::canRedo (const Settings& current) const
+{
+    // a new change since the undo ends the redo chain (see redo())
+    return ! future.empty() && (! committed.has_value() || same (current, *committed));
+}
+
 std::optional<Settings> UndoHistory::undo (const Settings& current)
 {
     if (committed.has_value() && ! same (current, *committed))
     {
+        // a change that has not settled yet: store it first, like track() would,
+        // so the redo steps of an older branch can no longer come back
         past.push_back (*committed);
+        if ((int) past.size() > maxSteps)
+            past.erase (past.begin());
+
+        future.clear();
         committed = current;
     }
 

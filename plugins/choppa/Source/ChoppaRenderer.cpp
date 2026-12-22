@@ -487,6 +487,8 @@ std::unique_ptr<RenderOutput> Renderer::render (const RenderInput& input, const 
                 for (auto& c : send.ch)
                     c.assign ((size_t) noteSamples, 0.0f);
 
+                // Like the browser reference: the reverb gets the plain repeat (no TAPE, no
+                // OCTAVE copy). An octave is the same note, so the riser still fits the repeats.
                 readVoice (voice (pitch, formant, speed, shouldAbort), speed, noteLen, false, 1.0f, send);
 
                 const float gain = (float) (v.space * level * (sendOffset > 0.0 ? 2.4 : 1.5) * 0.6);

@@ -984,7 +984,7 @@ void ChoppaEditor::timerCallback()
     auto& history = audioProcessor.getUndoHistory();
     history.track (settings, juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown());
     undoButton.setEnabled (history.canUndo (settings));
-    redoButton.setEnabled (history.canRedo());
+    redoButton.setEnabled (history.canRedo (settings));
 
     const auto presetName = audioProcessor.getPresetDisplayName();
     if (presetButton.getButtonText() != presetName)
