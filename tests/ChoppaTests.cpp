@@ -446,6 +446,34 @@ struct ChoppaRendererTest : juce::UnitTest
                 expectLessThan (maxDifference (*a, *b), 1.0e-6f);
         }
 
+        beginTest ("the SPACE riser is equally loud at 44.1, 48 and 96 kHz");
+        {
+            auto riserLevel = [] (double rate)
+            {
+                auto t = makeVowelTake (rate);
+                RenderInput in;
+                in.take = t;
+                in.selection = SyllableDetector::defaultSelection (*t);
+                in.bpm = 120.0;
+
+                Settings s;
+                applyFactoryPreset (s, 4);   // Wide Scatter: SPACE 70 %, HUGE riser into the word
+                Renderer r;
+                auto out = r.render (in, s);
+                if (out == nullptr)
+                    return -200.0;
+
+                const auto layout = makeLayout (s, 120.0, Renderer::syllableRange (*t, in.selection).getLength() / rate);
+                const int firstHit = (int) (layout.firstHitTime() * rate);
+                return rmsDb (out->audio, firstHit - (int) (1.0 * rate), firstHit - (int) (0.02 * rate));
+            };
+
+            const double at48 = riserLevel (48000.0);
+            expectGreaterThan (at48, -80.0);
+            expectWithinAbsoluteError (riserLevel (44100.0), at48, 1.0);
+            expectWithinAbsoluteError (riserLevel (96000.0), at48, 1.0);
+        }
+
         beginTest ("the clip ends in silence (no click at the word)");
         for (int preset : { 3, 4, 5 })   // WIDE on
             for (double length : { 0.86, 1.6, 2.0 })

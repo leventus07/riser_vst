@@ -48,7 +48,11 @@ float Renderer::impulseNormalisation (const juce::AudioBuffer<float>& ir, double
 
     double scale = 1.0 / power;
     scale *= std::pow (10.0, -58.0 * 0.05);
-    scale *= 44100.0 / sampleRate;
+
+    // The browser scales by 44100 / rate. For a noise impulse that is longer at a higher
+    // rate this makes the reverb 3 dB quieter at 96 kHz than at 48 kHz. choppa keeps the
+    // browser's level at 48 kHz (where it was compared with the demo) at every rate.
+    scale *= (44100.0 / 48000.0) * std::sqrt (48000.0 / sampleRate);
     return (float) scale;
 }
 
