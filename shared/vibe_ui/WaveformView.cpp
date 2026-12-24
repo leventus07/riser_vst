@@ -313,10 +313,14 @@ void WaveformView::mouseDrag (const juce::MouseEvent& e)
         onSelectionChange (selection);
 }
 
-void WaveformView::mouseUp (const juce::MouseEvent&)
+void WaveformView::mouseUp (const juce::MouseEvent& e)
 {
     if (dragTarget == DragTarget::curve && onCurveGestureEnd)
         onCurveGestureEnd();
+
+    if (dragTarget == DragTarget::newSelection && e.getDistanceFromDragStart() < 3
+        && ! e.mouseWasDraggedSinceMouseDown() && onRawClick && e.getNumberOfClicks() == 1)
+        onRawClick (uFor (e.position.x));
 
     dragTarget = DragTarget::none;
 }

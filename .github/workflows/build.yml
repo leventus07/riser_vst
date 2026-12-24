@@ -32,6 +32,8 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+# Alle Plugins liegen nach dem Build unter build/plugins/<Ordner>/<Name>_artefacts/Release.
+# Die Schritte unten gehen in einer Schleife ueber alle, damit neue Plugins automatisch dabei sind.
 env:
   PLUGINVAL_VERSION: v1.0.4
 
@@ -70,13 +72,12 @@ jobs:
           RISER-Plugins fuer Windows
           ==========================
 
-          1. Die Ordner "RISER - ... .vst3" (z. B. "RISER - preVerse.vst3",
-             "RISER - echo.vst3") kopieren nach:
+          1. Die Ordner "RISER - ... .vst3" kopieren nach:
                 C:\Program Files\Common Files\VST3
              (Windows fragt nach Administrator-Rechten: einfach bestaetigen.)
           2. FL Studio oeffnen: Options -> Manage plugins -> "Find installed plugins".
-          3. Im Mixer auf der Vocal-Spur einen Slot anklicken und das Plugin
-             auswaehlen (alle beginnen mit "RISER - ").
+          3. Im Mixer auf der Vocal-Spur einen Slot anklicken und
+             das Plugin auswaehlen (alle beginnen mit "RISER - ").
 
           Die .exe-Dateien sind dieselben Oberflaechen ohne DAW,
           zum schnellen Ausprobieren (Audiodatei aufs Fenster ziehen).
